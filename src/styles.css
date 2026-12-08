@@ -2166,23 +2166,6 @@ body.noscroll {
   font-size: 1.2rem;
 }
 
-.counter__tap {
-  min-height: 150px;
-  border-radius: 20px;
-  border: none;
-  background: var(--accent);
-  color: var(--accent-text);
-  font-size: 3.5rem;
-  font-weight: 900;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.counter__tap:active {
-  transform: scale(0.98);
-}
-
 .counter__use {
   min-height: 60px;
 }

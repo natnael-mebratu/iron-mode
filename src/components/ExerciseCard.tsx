@@ -278,17 +278,15 @@ export function ExerciseCard(props: Props) {
 
       {(() => {
         const next = sets.findIndex((x) => !x.done);
-        if (next === -1) return null;
-        const timed = load === "time";
+        if (next === -1 || load !== "time") return null;
         return (
           <button type="button" className="counterbtn" onClick={() => setCounting(next)}>
-            {timed ? "⏱ Hold timer" : "＃ Rep counter"} <span className="muted">for set {next + 1}</span>
+            ⏱ Timer <span className="muted">for set {next + 1}</span>
           </button>
         );
       })()}
       {counting !== null && (
         <CounterSheet
-          mode={load === "time" ? "time" : "reps"}
           exerciseName={exercise.name}
           setNumber={counting + 1}
           target={slot.reps}

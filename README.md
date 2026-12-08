@@ -31,8 +31,8 @@ subscription.
 - Progress → **History by week** groups everything by week, with **Open this day** links.
 
 **Counters, collapse, photos**
-- **⏱ Hold timer** for timed exercises (get-ready countdown, beep at your target) and **＃ Rep counter** (big tap
-  button). Logging the count completes the set and starts your rest timer.
+- **⏱ Timer** for timed exercises like the Copenhagen plank (get-ready countdown, counts up, beeps at your target).
+  Logging it completes the set and starts your rest timer.
 - A finished exercise folds away; open it with **Edit** and fold it back with **Collapse**.
 - Exercise photos are **stock images** (Free Exercise DB), shown once you turn them on. Machine photos of the
   original gym are no longer used.
