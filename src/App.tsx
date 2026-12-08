@@ -31,11 +31,15 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"] | "profile";
 
-function tabFromHash(): TabId {
-  const id = window.location.hash.slice(1);
-  if (id === "profile") return "profile";
-  return TABS.some((t) => t.id === id) ? (id as TabId) : "today";
+/** "#today/2026-11-01" opens the workout for that date. */
+function parseHash(): { tab: TabId; date: string | null } {
+  const [id, extra] = window.location.hash.slice(1).split("/");
+  const date = extra && /^\d{4}-\d{2}-\d{2}$/.test(extra) ? extra : null;
+  if (id === "profile") return { tab: "profile", date: null };
+  return { tab: TABS.some((t) => t.id === id) ? (id as TabId) : "today", date: id === "today" ? date : null };
 }
+
+const tabFromHash = (): TabId => parseHash().tab;
 
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -55,13 +59,16 @@ function useOnline() {
 export default function App() {
   const { store, profile, state, setState, actions } = useStore();
   const [tab, setTab] = useState<TabId>(tabFromHash);
+  const [focusDate, setFocusDate] = useState<string | null>(() => parseHash().date);
   const [timer, setTimer] = useState<TimerState | null>(null);
   const online = useOnline();
   const install = useInstall();
 
   useEffect(() => {
     const onHash = () => {
-      setTab(tabFromHash());
+      const h = parseHash();
+      setTab(h.tab);
+      setFocusDate(h.date);
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", onHash);
@@ -148,7 +155,7 @@ export default function App() {
           </aside>
         )}
         {tab === "today" && (
-          <Today state={state} setState={setState} onAnswerEquipment={answerEquipment} onStartRest={startRest} />
+          <Today state={state} setState={setState} onAnswerEquipment={answerEquipment} onStartRest={startRest} focusDate={focusDate} />
         )}
         {tab === "plan" && <Plan state={state} setState={setState} />}
         {tab === "progress" && <Progress state={state} setState={setState} />}

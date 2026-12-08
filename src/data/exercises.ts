@@ -38,6 +38,8 @@ export const EXERCISES: Exercise[] = [
     formCues: ["Chest up, shoulder blades pinned", "Press up and out, control the return"],
     commonMistakes: ["Shrugging toward the ears", "Arching the lower back off the pad"],
     increment: 2.5,
+    demo: "Leverage_Incline_Chest_Press",
+    demoNote: "Stock photo shows a similar incline press machine.",
   },
   {
     id: "plate-incline-press",
@@ -257,6 +259,8 @@ export const EXERCISES: Exercise[] = [
     commonMistakes: ["Twisting the torso to move the weight"],
     gem: true,
     increment: 2.5,
+    demo: "One_Arm_Lat_Pulldown",
+    demoNote: "Stock photo uses a cable machine; the movement is the same.",
   },
   {
     id: "chest-supported-row",
@@ -408,6 +412,8 @@ export const EXERCISES: Exercise[] = [
     commonMistakes: ["Swinging the body", "Rushing the lowering"],
     safetyNotes: [ELBOW_NOTE],
     increment: 2.5,
+    demo: "Standing_Biceps_Cable_Curl",
+    demoNote: "Stock photo uses a bar; you'd use the rope.",
   },
   {
     id: "rope-hammer-curl",
@@ -585,6 +591,8 @@ export const EXERCISES: Exercise[] = [
     formCues: ["Brace your stomach before each rep", "Lower until your thighs are about parallel, or as deep as you can control", "Push through the middle of the foot, knees in line with the toes"],
     commonMistakes: ["Rounding the lower back at the bottom", "Knees caving in", "Adding too much weight before the depth is good"],
     increment: 5,
+    demo: "Hack_Squat",
+    demoNote: "Closest stock photo: a guided squat machine. Set yours up as its sticker shows.",
   },
   {
     id: "leg-press",
@@ -610,6 +618,8 @@ export const EXERCISES: Exercise[] = [
     formCues: ["Lower deep while the lower back stays down", "Push through the heels"],
     commonMistakes: ["Hips rolling up off the seat at the bottom"],
     increment: 5,
+    demo: "Leg_Press",
+    demoNote: "Place your feet higher and a little wider on the platform.",
   },
   {
     id: "single-leg-press",
@@ -623,6 +633,8 @@ export const EXERCISES: Exercise[] = [
     commonMistakes: ["Letting the hip twist", "Going too deep and rounding the back"],
     gem: true,
     increment: 2.5,
+    demo: "Leg_Press",
+    demoNote: "Use one leg at a time.",
   },
   {
     id: "leg-extension",
@@ -791,6 +803,8 @@ export const EXERCISES: Exercise[] = [
     commonMistakes: ["Hips sagging", "Starting with the foot on the bench (much harder)"],
     gem: true,
     load: "time",
+    demo: "Side_Bridge",
+    demoNote: "Stock photo shows a plain side plank. For the Copenhagen version, rest your top knee on a bench.",
   },
   {
     id: "standing-hip-abduction",

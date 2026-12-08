@@ -1,4 +1,5 @@
 import { EQUIPMENT } from "../data/equipment";
+import { PRESETS } from "../data/presets";
 import { defaultEquipment, type AppState, type Settings } from "../lib/storage";
 import type { Availability } from "../lib/types";
 
@@ -21,9 +22,39 @@ export function Gym({ state, setState }: Props) {
   const setSetting = <K extends keyof Settings>(key: K, value: Settings[K]) =>
     setState((s) => ({ ...s, settings: { ...s.settings, [key]: value } }));
 
+  const applyPreset = (id: string) => {
+    const preset = PRESETS.find((p) => p.id === id);
+    if (!preset) return;
+    if (!confirm(`Set your equipment to "${preset.name}"? Your workout history, ratings and notes are kept. You can change any item afterwards.`)) return;
+    setState((s) => ({ ...s, equipment: preset.build(), settings: { ...s.settings, newGymPrompt: false } }));
+  };
+
   return (
     <section>
       <h2>My gym</h2>
+
+      <details className="panel switchgym" open={state.settings.newGymPrompt}>
+        <summary>
+          <strong>Switched gyms?</strong>
+          <span className="muted small block">Start your equipment list again. Your history stays.</span>
+        </summary>
+        <ul className="presetlist">
+          {PRESETS.filter((p) => p.id !== "original").map((p) => (
+            <li key={p.id}>
+              <button type="button" className="swap__pick" onClick={() => applyPreset(p.id)}>
+                <strong>{p.name}</strong>
+                <span className="muted small block">{p.description}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {state.settings.newGymPrompt && (
+          <button type="button" className="linkbtn" onClick={() => setSetting("newGymPrompt", false)}>
+            Keep my equipment as it is
+          </button>
+        )}
+      </details>
+
       <p className="muted">
         Workouts only use equipment marked <strong>Have it</strong>. "Not sure" is treated as not available. Changes
         rebuild your workouts straight away; if a better exercise becomes possible, you'll see it on the Workout tab.
@@ -33,10 +64,10 @@ export function Gym({ state, setState }: Props) {
         {EQUIPMENT.map((e) => (
           <li key={e.id}>
             <div className="equipment__top">
-              {e.photos?.[0] && <img className="equipment__photo" src={base + e.photos[0]} alt={`${e.name}${state.settings.ownGymPhotos ? " at your gym" : " (example photo)"}`} loading="lazy" />}
+              {state.settings.ownGymPhotos && e.photos?.[0] && <img className="equipment__photo" src={base + e.photos[0]} alt={`${e.name} at your gym`} loading="lazy" />}
               <div className="equipment__name">
                 {e.name}
-                {e.notes && <span className="muted small block">{e.notes}</span>}
+                {state.settings.ownGymPhotos && e.notes && <span className="muted small block">{e.notes}</span>}
               </div>
             </div>
             <div className="segmented" role="radiogroup" aria-label={e.name}>
@@ -85,7 +116,7 @@ export function Gym({ state, setState }: Props) {
           <label className="toggle">
             <input type="checkbox" checked={state.settings.showDemoPhotos} onChange={(e) => setSetting("showDemoPhotos", e.target.checked)} />
             <span>
-              <strong>Show demo photos (online)</strong>
+              <strong>Show exercise photos (stock images)</strong>
               <span className="muted small block">
                 Start/finish photos from the free Free Exercise DB project, loaded from GitHub when you open an
                 exercise. The project marks them public domain, but many appear to come from an older commercial

@@ -2030,3 +2030,190 @@ body.noscroll {
     gap: 0;
   }
 }
+
+/* ── Week navigation ────────────────────────────────────────────────── */
+.weeknav {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.weeknav__btn {
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.weeknav__btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.weeknav__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.weeknav__label strong {
+  font-size: 1.1rem;
+}
+
+.weekjump {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.weekjump select {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 12px;
+  font: inherit;
+}
+
+.chip__day {
+  white-space: nowrap;
+}
+
+.weekgroup {
+  margin: 14px 0 4px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.opendaylink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+/* ── Collapse + counter ─────────────────────────────────────────────── */
+.collapsebtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--good);
+  background: #12261d;
+  color: var(--good);
+  font: inherit;
+  cursor: pointer;
+}
+
+.counterbtn {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.counter {
+  text-align: center;
+  padding: 18px 0 8px;
+}
+
+.counter__big {
+  font-size: 5rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter--done .counter__big {
+  color: var(--good);
+}
+
+.counter__actions {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+
+.counter__main {
+  min-height: 64px;
+  font-size: 1.2rem;
+}
+
+.counter__tap {
+  min-height: 150px;
+  border-radius: 20px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 3.5rem;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.counter__tap:active {
+  transform: scale(0.98);
+}
+
+.counter__use {
+  min-height: 60px;
+}
+
+.btnrow--split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.switchgym summary {
+  cursor: pointer;
+  min-height: 48px;
+  display: block;
+}
+
+.presetlist {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+  display: grid;
+  gap: 8px;
+}
+
+.showmore {
+  display: block;
+  margin: 8px auto 0;
+}

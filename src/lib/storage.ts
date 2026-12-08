@@ -79,6 +79,8 @@ export interface Settings {
   backupSnoozedUntil: string | null;
   /** Gym updates already applied to this profile (see GYM_UPDATES). */
   gymUpdates: string[];
+  /** Offer to set up a different gym's equipment (shown until answered). */
+  newGymPrompt: boolean;
 }
 
 export interface ExerciseNote {
@@ -143,6 +145,7 @@ export function defaultState(): AppState {
       lastBackupAt: null,
       backupSnoozedUntil: null,
       gymUpdates: [],
+      newGymPrompt: false,
     },
   };
 }
@@ -232,12 +235,23 @@ const GYM_UPDATES: { id: string; available: string[] }[] = [
   { id: "2026-11-curl-and-squat", available: ["lying-leg-curl", "plate-squat", "leg-extension"] },
 ];
 
+const STOCK_PHOTOS_UPDATE = "2026-12-stock-photos";
+
 export function applyGymUpdates(state: AppState): void {
   if (!state.settings.ownGymPhotos) return;
   for (const update of GYM_UPDATES) {
     if (state.settings.gymUpdates.includes(update.id)) continue;
     for (const id of update.available) if (state.equipment[id] === "unknown") state.equipment[id] = "available";
     state.settings.gymUpdates.push(update.id);
+  }
+  // The owner moved to a different gym: stop showing the old gym's photos, use stock photos instead, and
+  // offer (not force) an equipment reset. Their history, ratings and settings are untouched.
+  if (!state.settings.gymUpdates.includes(STOCK_PHOTOS_UPDATE)) {
+    state.settings.ownGymPhotos = false;
+    state.settings.showDemoPhotos = true;
+    state.settings.photoPromptSeen = true;
+    state.settings.newGymPrompt = true;
+    state.settings.gymUpdates.push(STOCK_PHOTOS_UPDATE);
   }
 }
 
@@ -332,6 +346,7 @@ export function sanitize(raw: unknown): AppState {
     lastBackupAt: typeof s.lastBackupAt === "string" ? s.lastBackupAt : null,
     backupSnoozedUntil: typeof s.backupSnoozedUntil === "string" && DATE_RE.test(s.backupSnoozedUntil) ? s.backupSnoozedUntil : null,
     gymUpdates: stringList(s.gymUpdates),
+    newGymPrompt: bool(s.newGymPrompt, false),
   };
   // Equipment added to the app after this profile was saved: someone with their own gym has to confirm it,
   // so it starts as "not sure" rather than inheriting this gym's defaults.
@@ -471,10 +486,12 @@ export function loadStore(): Store {
   // That person becomes the first profile, with everything they had intact.
   if (legacy !== null) {
     try {
-      const state = sanitize(JSON.parse(legacy));
-      state.settings.fastingDays = true;
-      state.settings.ownGymPhotos = true;
-      applyGymUpdates(state);
+      const parsed: unknown = JSON.parse(legacy);
+      // Set these before sanitizing, so the one-time gym updates see the owner's profile and run exactly once.
+      const raw = isRecord(parsed)
+        ? { ...parsed, settings: { ...(isRecord(parsed.settings) ? parsed.settings : {}), fastingDays: true, ownGymPhotos: true } }
+        : parsed;
+      const state = sanitize(raw);
       return addProfile(emptyStore(), { id: newId(), name: "Me", createdAt: new Date().toISOString(), state });
     } catch {
       saveUnreadable(legacy);

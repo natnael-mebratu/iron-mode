@@ -20,3 +20,41 @@ export function dateForWeekday(weekday: Weekday, from: Date = new Date()): Date 
   const target = (weekday + 1) % 7;
   return new Date(saturday.getFullYear(), saturday.getMonth(), saturday.getDate() + target);
 }
+
+export function addDays(date: Date, n: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+}
+
+/** Parse a local YYYY-MM-DD date (no UTC shift). */
+export function fromISODate(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** The Saturday that starts the training week containing `from`. */
+export function weekStart(from: Date): Date {
+  return dateForWeekday(6, from);
+}
+
+/** Whole weeks between the weeks containing `a` and `b` (positive when `a` is later). */
+export function weeksBetween(a: Date, b: Date): number {
+  const sa = weekStart(a);
+  const sb = weekStart(b);
+  const days = (Date.UTC(sa.getFullYear(), sa.getMonth(), sa.getDate()) - Date.UTC(sb.getFullYear(), sb.getMonth(), sb.getDate())) / 864e5;
+  return Math.round(days / 7);
+}
+
+const SHORT = { day: "numeric", month: "short" } as const;
+
+/** "31 Oct – 6 Nov" for the week starting on `start`. */
+export function formatWeekRange(start: Date, locale?: string): string {
+  const end = addDays(start, 6);
+  return `${start.toLocaleDateString(locale, SHORT)} – ${end.toLocaleDateString(locale, SHORT)}`;
+}
+
+/** "This week", "Last week" or the date range. */
+export function weekLabel(offset: number, start: Date, locale?: string): string {
+  if (offset === 0) return "This week";
+  if (offset === -1) return "Last week";
+  return formatWeekRange(start, locale);
+}

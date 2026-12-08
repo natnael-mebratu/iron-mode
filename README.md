@@ -24,6 +24,19 @@ subscription.
 - Rest day but want to train? Pick any session for today; your weekly plan
   doesn't change and the log keeps that session.
 
+**Look back week by week**
+- On the Workout tab, **‹ ›** moves between weeks, every day shows its **date**, and **Jump to a week** lists every
+  week you trained. A past day shows what you actually logged (and a link to see the rest of that session).
+- Forgot to log a workout? Open the day and pick the session to add it.
+- Progress → **History by week** groups everything by week, with **Open this day** links.
+
+**Counters, collapse, photos**
+- **⏱ Hold timer** for timed exercises (get-ready countdown, beep at your target) and **＃ Rep counter** (big tap
+  button). Logging the count completes the set and starts your rest timer.
+- A finished exercise folds away; open it with **Edit** and fold it back with **Collapse**.
+- Exercise photos are **stock images** (Free Exercise DB), shown once you turn them on. Machine photos of the
+  original gym are no longer used.
+
 **Rate, hide and review**
 - **Star ratings (1–5)** on every exercise. High-rated exercises are suggested first when you swap.
 - **👎 Not for me** hides an exercise for good and shows the best replacements (same muscles first). Tell it *why*

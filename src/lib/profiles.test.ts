@@ -86,11 +86,23 @@ describe("migrating from the single-person version", () => {
     expect(p.state.body[0].weightKg).toBe(56);
     expect(p.state.equipment.dumbbells).toBe("unavailable");
     expect(p.state.activePlanId).toBe("ppl-3");
-    // The original owner keeps their own-gym photos and fasting reminder.
-    expect(p.state.settings.ownGymPhotos).toBe(true);
+    // The original owner keeps their fasting reminder; having moved gyms, they now get stock photos
+    // and a (dismissible) offer to update their equipment instead of the old gym's photos.
     expect(p.state.settings.fastingDays).toBe(true);
+    expect(p.state.settings.ownGymPhotos).toBe(false);
+    expect(p.state.settings.showDemoPhotos).toBe(true);
+    expect(p.state.settings.newGymPrompt).toBe(true);
     // The old key is left in place as a safety copy.
     expect(data.get("iron-mode:state")).toBeDefined();
+  });
+
+  it("applies the stock-photo switch exactly once even if the old data already said 'own gym photos'", () => {
+    stubStorage({ "iron-mode:state": JSON.stringify({ ...legacy, settings: { ...legacy.settings, ownGymPhotos: true } }) });
+    const s = loadStore().profiles[0].state;
+    expect(s.settings.ownGymPhotos).toBe(false);
+    expect(s.settings.showDemoPhotos).toBe(true);
+    expect(s.settings.newGymPrompt).toBe(true);
+    expect(s.settings.gymUpdates.filter((x) => x === "2026-12-stock-photos")).toHaveLength(1);
   });
 
   it("does not re-import old data once profiles exist (even if all were deleted)", () => {
@@ -186,5 +198,43 @@ describe("install environment detection", () => {
     expect(detectEnv(ua.iphone, false)).toBe("ios");
     expect(detectEnv(ua.desktop, false)).toBe("desktop");
     expect(detectEnv(ua.chrome, true)).toBe("installed");
+  });
+});
+
+describe("switching to stock photos after moving gyms", () => {
+  const owner = { version: 2, equipment: { dumbbells: "available", "leg-press": "available" }, settings: { ownGymPhotos: true, showDemoPhotos: false, photoPromptSeen: false } };
+
+  it("switches the owner to stock photos and offers a new-gym setup, once", () => {
+    const s = sanitize(owner);
+    expect(s.settings.ownGymPhotos).toBe(false);
+    expect(s.settings.showDemoPhotos).toBe(true);
+    expect(s.settings.photoPromptSeen).toBe(true);
+    expect(s.settings.newGymPrompt).toBe(true);
+    // Dismissing the offer sticks across later loads.
+    s.settings.newGymPrompt = false;
+    const again = sanitize(JSON.parse(JSON.stringify(s)));
+    expect(again.settings.newGymPrompt).toBe(false);
+    expect(again.settings.showDemoPhotos).toBe(true);
+  });
+
+  it("does not wipe the owner's equipment, history or ratings", () => {
+    const s = sanitize({ ...owner, ratings: { "leg-press": 5 }, logs: { "2026-10-01": { planId: "ppl-3", sessionId: "push", entries: {} } } });
+    expect(s.equipment["leg-press"]).toBe("available");
+    expect(s.equipment.dumbbells).toBe("available");
+    expect(s.ratings["leg-press"]).toBe(5);
+    expect(Object.keys(s.logs)).toEqual(["2026-10-01"]);
+  });
+
+  it("leaves other people's profiles alone", () => {
+    const other = sanitize({ version: 2, settings: { ownGymPhotos: false, showDemoPhotos: false, photoPromptSeen: false } });
+    expect(other.settings.showDemoPhotos).toBe(false);
+    expect(other.settings.newGymPrompt).toBe(false);
+    expect(other.settings.photoPromptSeen).toBe(false);
+  });
+
+  it("a brand-new person never sees the old gym's photos", () => {
+    const s = newProfileState({ gym: "original", elbowFriendly: false, fastingDays: false });
+    expect(s.settings.ownGymPhotos).toBe(false);
+    expect(s.settings.newGymPrompt).toBe(false);
   });
 });

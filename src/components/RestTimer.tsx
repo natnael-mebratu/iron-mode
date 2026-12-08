@@ -19,7 +19,8 @@ export function unlockAudio() {
   }
 }
 
-function beep() {
+/** Three short beeps, if sound was unlocked by an earlier tap and the setting allows it. */
+export function beep() {
   if (!audio) return;
   const now = audio.currentTime;
   for (const offset of [0, 0.25, 0.5]) {

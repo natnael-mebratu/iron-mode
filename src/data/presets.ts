@@ -25,7 +25,7 @@ export const PRESETS: GymPreset[] = [
     name: "The gym IRON MODE was built around",
     description:
       "Multi-press, plate-loaded incline press, chest-supported row, lat pulldown, preacher bench, leg press, leg extension, calf raise, cables with rope, dumbbells and more.",
-    ownPhotos: true,
+    ownPhotos: false,
     build: () => Object.fromEntries(EQUIPMENT.map((e) => [e.id, e.defaultAvailability])),
   },
   {

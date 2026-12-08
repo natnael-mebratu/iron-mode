@@ -32,7 +32,7 @@ function Photo({ src, alt, caption }: { src: string; alt: string; caption?: stri
 export function ExerciseThumb({ exercise, showDemo }: { exercise: Exercise; showDemo: boolean }) {
   const [failed, setFailed] = useState(false);
   const own = useOwnPhotos();
-  const gym = gymPhotosFor(exercise.equipmentIds)[0];
+  const gym = own ? gymPhotosFor(exercise.equipmentIds)[0] : undefined;
   const src = gym ? base + gym : showDemo && exercise.demo ? demoUrl(exercise.demo, 1) : null;
 
   if (src && !failed) {
@@ -46,7 +46,7 @@ export function ExerciseThumb({ exercise, showDemo }: { exercise: Exercise; show
   return (
     <div className="thumb thumb--placeholder" role="img" aria-label={`No photo for ${exercise.name}`}>
       <span className="thumb__group">{exercise.muscleGroup}</span>
-      <span className="thumb__text">{exercise.demo && !showDemo ? "Demo photos off" : "No photo yet"}</span>
+      <span className="thumb__text">{exercise.demo && !showDemo ? "Photos off" : "No photo yet"}</span>
     </div>
   );
 }
@@ -54,13 +54,13 @@ export function ExerciseThumb({ exercise, showDemo }: { exercise: Exercise; show
 /** Full gallery for the details view. */
 export function ExerciseGallery({ exercise, showDemo }: { exercise: Exercise; showDemo: boolean }) {
   const own = useOwnPhotos();
-  const gym = gymPhotosFor(exercise.equipmentIds);
+  const gym = own ? gymPhotosFor(exercise.equipmentIds) : [];
   const demo = showDemo && exercise.demo;
   if (!gym.length && !demo) {
     return (
       <p className="muted small">
         {exercise.demo
-          ? "Demo photos are off. Turn them on in My gym → Settings."
+          ? "Photos are off. Turn them on in My gym → Settings."
           : "No photo for this exercise yet. Follow the written steps below."}
       </p>
     );
@@ -78,7 +78,7 @@ export function ExerciseGallery({ exercise, showDemo }: { exercise: Exercise; sh
       )}
       {demo && (
         <p className="muted tiny gallery__credit">
-          Demo photos: Free Exercise DB (github.com/yuhonas/free-exercise-db).
+          Stock photos: Free Exercise DB (github.com/yuhonas/free-exercise-db).
           {exercise.demoNote ? ` ${exercise.demoNote}` : ""}
         </p>
       )}

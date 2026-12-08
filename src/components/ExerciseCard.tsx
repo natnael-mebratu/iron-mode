@@ -7,6 +7,7 @@ import type { Availability, Slot } from "../lib/types";
 import { AskEquipment } from "./AskEquipment";
 import { ExerciseBadges, ExerciseDetails } from "./ExerciseDetails";
 import { ExerciseThumb } from "./ExerciseImage";
+import { CounterSheet } from "./CounterSheet";
 import { RatingStars } from "./RatingStars";
 
 interface Props {
@@ -28,6 +29,8 @@ interface Props {
   /** The exercise uses a bar or plate-loaded machine. */
   takesPlates: boolean;
   hasHistory: boolean;
+  /** Play sounds (rest timer setting). */
+  sound: boolean;
   onSetChange: (index: number, set: SetEntry) => void;
   /** Called after a set is ticked done, to start the rest timer. */
   onSetDone: () => void;
@@ -57,12 +60,13 @@ const parse = (v: string): number | null => {
 export function ExerciseCard(props: Props) {
   const {
     slot, resolution, entry, prev, suggestion, showDemo, upNext, extra, skipped, rating, note, canMoveUp, canMoveDown,
-    takesPlates, hasHistory, onSetChange, onSetDone, onSymptom, onSwap, onRate, onDislike, onHistory, onNotes, onPlates,
+    takesPlates, hasHistory, sound, onSetChange, onSetDone, onSymptom, onSwap, onRate, onDislike, onHistory, onNotes, onPlates,
     onSkip, onMove, onRemove, onAnswerEquipment,
   } = props;
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [more, setMore] = useState(false);
+  const [counting, setCounting] = useState<number | null>(null);
 
   if (resolution.kind === "blocked") {
     return (
@@ -161,6 +165,11 @@ export function ExerciseCard(props: Props) {
       className={`card${complete ? " card--done" : ""}${entry?.symptom ? " card--symptom" : ""}${upNext ? " card--next" : ""}`}
     >
       {upNext && <span className="next-tag">Up next</span>}
+      {complete && expanded && (
+        <button type="button" className="collapsebtn" onClick={() => setExpanded(false)} aria-expanded="true">
+          <span aria-hidden="true">✓</span> All sets done · <strong>Collapse ▲</strong>
+        </button>
+      )}
       <button type="button" className="card__top" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <ExerciseThumb exercise={exercise} showDemo={showDemo} />
         <div className="card__summary">
@@ -266,6 +275,33 @@ export function ExerciseCard(props: Props) {
           );
         })}
       </div>
+
+      {(() => {
+        const next = sets.findIndex((x) => !x.done);
+        if (next === -1) return null;
+        const timed = load === "time";
+        return (
+          <button type="button" className="counterbtn" onClick={() => setCounting(next)}>
+            {timed ? "⏱ Hold timer" : "＃ Rep counter"} <span className="muted">for set {next + 1}</span>
+          </button>
+        );
+      })()}
+      {counting !== null && (
+        <CounterSheet
+          mode={load === "time" ? "time" : "reps"}
+          exerciseName={exercise.name}
+          setNumber={counting + 1}
+          target={slot.reps}
+          sound={sound}
+          onUse={(value) => {
+            const s = sets[counting];
+            const ph = placeholder(counting);
+            onSetChange(counting, { weight: load === "weight" ? (s.weight ?? ph.weight) : s.weight, reps: value, done: true });
+            onSetDone();
+          }}
+          onClose={() => setCounting(null)}
+        />
+      )}
 
       <div className="card__foot">
         <button

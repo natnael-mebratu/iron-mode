@@ -4,7 +4,7 @@ import { WeekCard } from "../components/WeekCard";
 import { EXERCISES_BY_ID } from "../data/exercises";
 import { findSession } from "../data/plans";
 import { bodyToCSV, download, exportJSON, readBackup, setsToCSV, type ImportPreview } from "../lib/backup";
-import { toISODate } from "../lib/dates";
+import { formatWeekRange, fromISODate, toISODate, weekStart } from "../lib/dates";
 import { bestSet, formatSet, sessionVolume } from "../lib/progression";
 import { mergeStates, type AppState, type BodyEntry } from "../lib/storage";
 
@@ -106,56 +106,80 @@ function ExerciseProgress({ state }: { state: AppState }) {
 }
 
 function History({ logs }: { logs: AppState["logs"][string][] }) {
-  const [shown, setShown] = useState(10);
+  // Show a few weeks at first, newest first, and let the person load older ones.
+  const [weeksShown, setWeeksShown] = useState(4);
+
+  const weeks = useMemo(() => {
+    const groups = new Map<string, AppState["logs"][string][]>();
+    for (const log of logs) {
+      const key = toISODate(weekStart(fromISODate(log.date)));
+      groups.set(key, [...(groups.get(key) ?? []), log]);
+    }
+    return [...groups.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [logs]);
+
   return (
     <div className="panel">
-      <h3>History</h3>
+      <h3>History by week</h3>
       {logs.length === 0 && <p className="muted small">No workouts logged yet.</p>}
-      <ul className="history">
-        {logs.slice(0, shown).map((log) => {
-          const { sets, volume } = sessionVolume(log);
-          return (
-            <li key={log.date}>
-              <details>
-                <summary>
-                  <span>
-                    <strong>{findSession(log.planId, log.sessionId)?.name ?? "Workout"}</strong>
-                    <span className="muted small block">{longDate(log.date)}</span>
-                  </span>
-                  <span className="muted small">
-                    {sets} sets{volume ? ` · ${Math.round(volume).toLocaleString()} kg` : ""}
-                  </span>
-                </summary>
-                <ul className="history__ex">
-                  {Object.values(log.entries)
-                    .filter((e) => e.sets.some((s) => s.done))
-                    .map((e) => {
-                      const ex = EXERCISES_BY_ID.get(e.exerciseId);
-                      return (
-                        <li key={e.exerciseId}>
-                          {ex?.name ?? e.exerciseId}
-                          {e.symptom && <span className="badge badge--warn">symptoms</span>}
-                          <span className="muted small block">
-                            {e.sets.filter((s) => s.done).map((s) => formatSet(s, ex)).join(" · ")}
-                          </span>
-                        </li>
-                      );
-                    })}
-                </ul>
-                {log.readiness && (
-                  <p className="muted tiny">
-                    Energy {["low", "OK", "good"][log.readiness.energy - 1]} · soreness{" "}
-                    {["none", "a bit", "very sore"][log.readiness.soreness - 1]}
-                  </p>
-                )}
-              </details>
-            </li>
-          );
-        })}
-      </ul>
-      {logs.length > shown && (
-        <button type="button" className="linkbtn" onClick={() => setShown((n) => n + 20)}>
-          Show more
+      {weeks.slice(0, weeksShown).map(([start, items]) => {
+        const sets = items.reduce((n, l) => n + sessionVolume(l).sets, 0);
+        return (
+          <section key={start}>
+            <h4 className="weekgroup">
+              {formatWeekRange(fromISODate(start))} · {items.length} workout{items.length === 1 ? "" : "s"} · {sets} sets
+            </h4>
+            <ul className="history">
+              {items.map((log) => {
+                const { sets: n, volume } = sessionVolume(log);
+                return (
+                  <li key={log.date}>
+                    <details>
+                      <summary>
+                        <span>
+                          <strong>{findSession(log.planId, log.sessionId)?.name ?? "Workout"}</strong>
+                          <span className="muted small block">{longDate(log.date)}</span>
+                        </span>
+                        <span className="muted small">
+                          {n} sets{volume ? ` · ${Math.round(volume).toLocaleString()} kg` : ""}
+                        </span>
+                      </summary>
+                      <ul className="history__ex">
+                        {Object.values(log.entries)
+                          .filter((e) => e.sets.some((s) => s.done))
+                          .map((e) => {
+                            const ex = EXERCISES_BY_ID.get(e.exerciseId);
+                            return (
+                              <li key={e.exerciseId}>
+                                {ex?.name ?? e.exerciseId}
+                                {e.symptom && <span className="badge badge--warn">symptoms</span>}
+                                <span className="muted small block">
+                                  {e.sets.filter((s) => s.done).map((s) => formatSet(s, ex)).join(" · ")}
+                                </span>
+                              </li>
+                            );
+                          })}
+                      </ul>
+                      {log.readiness && (
+                        <p className="muted tiny">
+                          Energy {["low", "OK", "good"][log.readiness.energy - 1]} · soreness{" "}
+                          {["none", "a bit", "very sore"][log.readiness.soreness - 1]}
+                        </p>
+                      )}
+                      <a className="opendaylink" href={`#today/${log.date}`}>
+                        Open this day in Workout ›
+                      </a>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+      {weeks.length > weeksShown && (
+        <button type="button" className="linkbtn" onClick={() => setWeeksShown((n) => n + 4)}>
+          Show older weeks
         </button>
       )}
     </div>

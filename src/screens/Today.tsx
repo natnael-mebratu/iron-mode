@@ -8,7 +8,7 @@ import { PlateSheet } from "../components/PlateSheet";
 import { SwapSheet } from "../components/SwapSheet";
 import { EXERCISES_BY_ID } from "../data/exercises";
 import { PLANS_BY_ID, findSession } from "../data/plans";
-import { WEEK_ORDER, WEEKDAY_NAMES, dateForWeekday, toISODate } from "../lib/dates";
+import { WEEK_ORDER, WEEKDAY_NAMES, addDays, dateForWeekday, formatWeekRange, fromISODate, toISODate, weekLabel, weekStart, weeksBetween } from "../lib/dates";
 import { exportJSON } from "../lib/backup";
 import { daySlots, moveInOrder } from "../lib/day";
 import { defaultBase, takesPlates } from "../lib/plates";
@@ -23,24 +23,61 @@ interface Props {
   setState: React.Dispatch<React.SetStateAction<AppState>>;
   onAnswerEquipment: (id: string, value: Availability) => void;
   onStartRest: (seconds: number, label: string) => void;
+  /** Open this date (YYYY-MM-DD) instead of today, e.g. from a link in the history. */
+  focusDate?: string | null;
 }
 
 const ENERGY = ["Low", "OK", "Good"];
 const SORENESS = ["None", "A bit", "Very sore"];
 
-export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props) {
-  const [day, setDay] = useState<Weekday>(() => new Date().getDay() as Weekday);
+const logHasSets = (l: WorkoutLog | undefined) => !!l && Object.values(l.entries).some((e) => e.sets.some((x) => x.done));
+
+export function Today({ state, setState, onAnswerEquipment, onStartRest, focusDate }: Props) {
+  const [weekOffset, setWeekOffset] = useState<number>(() => (focusDate ? Math.min(0, weeksBetween(fromISODate(focusDate), new Date())) : 0));
+  const [day, setDay] = useState<Weekday>(() => (focusDate ? (fromISODate(focusDate).getDay() as Weekday) : (new Date().getDay() as Weekday)));
+  // Jump when a link (from the history) points at a different date while this screen is already open.
+  useEffect(() => {
+    // A date link jumps there; plain "#today" (e.g. the Workout tab) returns to this week.
+    const d = focusDate ? fromISODate(focusDate) : new Date();
+    setWeekOffset(focusDate ? Math.min(0, weeksBetween(d, new Date())) : 0);
+    setDay(d.getDay() as Weekday);
+  }, [focusDate]);
+
+  const [showUnlogged, setShowUnlogged] = useState(false);
+
   const plan = PLANS_BY_ID.get(state.activePlanId)!;
   const week = state.weeks[plan.id];
-  const date = dateForWeekday(day);
+  const today = new Date();
+  const anchor = addDays(today, weekOffset * 7);
+  const date = dateForWeekday(day, anchor);
   const dateKey = toISODate(date);
   const log: WorkoutLog | undefined = state.logs[dateKey];
+  const isCurrentWeek = weekOffset === 0;
   // A logged workout keeps its own session even if the plan or week changes later.
-  const session = log ? findSession(log.planId, log.sessionId) : plan.sessions.find((s) => s.id === week[day]);
-  const isToday = toISODate(new Date()) === dateKey;
-  const isFuture = dateKey > toISODate(new Date());
+  // Past weeks never show today's plan: they show only what was actually logged.
+  const session = log
+    ? findSession(log.planId, log.sessionId)
+    : isCurrentWeek
+      ? plan.sessions.find((s) => s.id === week[day])
+      : undefined;
+  const isToday = toISODate(today) === dateKey;
+  const isFuture = dateKey > toISODate(today);
 
-  const updateLog = (fn: (log: WorkoutLog) => WorkoutLog) =>
+  // Weeks that have workouts, newest first, for the "jump to week" list.
+  const weeksWithWork = useMemo(() => {
+    const byWeek = new Map<number, number>();
+    for (const l of Object.values(state.logs)) {
+      if (!logHasSets(l)) continue;
+      const off = weeksBetween(fromISODate(l.date), new Date());
+      if (off <= 0) byWeek.set(off, (byWeek.get(off) ?? 0) + 1);
+    }
+    return [...byWeek.entries()].sort((a, b) => b[0] - a[0]);
+  }, [state.logs]);
+  const oldestOffset = weeksWithWork.length ? weeksWithWork[weeksWithWork.length - 1][0] : 0;
+
+  const updateLog = (fn: (log: WorkoutLog) => WorkoutLog) => {
+    // Browsing an old day shows only what was logged; the moment you start editing it, keep the whole session in view.
+    if (!isToday && !isFuture) setShowUnlogged(true);
     setState((s) => {
       const current = s.logs[dateKey] ?? {
         date: dateKey,
@@ -50,6 +87,7 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
       };
       return { ...s, logs: { ...s.logs, [dateKey]: fn(current) } };
     });
+  };
 
   const updateEntry = (slotId: string, exerciseId: string, fn: (e: ExerciseLog) => ExerciseLog) =>
     updateLog((l) => {
@@ -96,6 +134,11 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
     return { slot, extra, skipped, resolution, entry, prev, suggestion: ex ? suggest(ex, slot, prev) : null };
   });
   type Row = (typeof resolved)[number];
+  // Looking back at a day that already has sets: show what was done, not the whole planned session.
+  const pastView = !isToday && !isFuture && logHasSets(log);
+  const rows = pastView && !showUnlogged ? resolved.filter((r) => isLogged(log?.entries[r.slot.id])) : resolved;
+  const hiddenCount = resolved.length - rows.length;
+  useEffect(() => setShowUnlogged(false), [dateKey]);
   const assignedId = (r: Row) => (r.resolution.kind === "assigned" ? r.resolution.exercise.id : null);
 
   const userAction = useRef(false);
@@ -242,7 +285,7 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
   // ── Backup reminder and weekly line ─────────────────────────────────
   const setSetting = (patch: Partial<AppState["settings"]>) =>
     setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
-  const wk = weekSummary(state);
+  const wk = weekSummary(state, anchor);
   const reminder = backupDue(state);
   const snoozeBackup = () => {
     const d = new Date();
@@ -286,22 +329,66 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
 
   return (
     <section>
+      <div className="weeknav">
+        <button type="button" className="weeknav__btn" aria-label="Previous week" disabled={weekOffset <= oldestOffset} onClick={() => setWeekOffset((o) => o - 1)}>
+          ‹
+        </button>
+        <div className="weeknav__label">
+          <strong>{weekLabel(weekOffset, weekStart(anchor))}</strong>
+          <span className="muted small">{formatWeekRange(weekStart(anchor))}</span>
+        </div>
+        <button type="button" className="weeknav__btn" aria-label="Next week" disabled={isCurrentWeek} onClick={() => setWeekOffset((o) => Math.min(0, o + 1))}>
+          ›
+        </button>
+      </div>
+      {weeksWithWork.length > 0 && (
+        <label className="weekjump">
+          <span className="sr-only">Jump to a week</span>
+          <select
+            value=""
+            onChange={(e) => {
+              if (e.target.value !== "") setWeekOffset(Number(e.target.value));
+            }}
+          >
+            <option value="">Jump to a week…</option>
+            {isCurrentWeek ? null : <option value="0">This week</option>}
+            {weeksWithWork
+              .filter(([off]) => off !== weekOffset && off !== 0)
+              .map(([off, count]) => (
+                <option key={off} value={off}>
+                  {formatWeekRange(weekStart(addDays(today, off * 7)))} · {count} workout{count === 1 ? "" : "s"}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
+
       <div className="day-chips" role="tablist" aria-label="Day of the week">
         {WEEK_ORDER.map((d) => {
-          const k = toISODate(dateForWeekday(d));
-          const logged = state.logs[k] && Object.values(state.logs[k].entries).some((e) => e.sets.some((s) => s.done));
+          const chipDate = dateForWeekday(d, anchor);
+          const k = toISODate(chipDate);
+          const chipLog = state.logs[k];
+          const logged = logHasSets(chipLog);
+          const sessionName = chipLog
+            ? findSession(chipLog.planId, chipLog.sessionId)?.name
+            : isCurrentWeek
+              ? plan.sessions.find((s) => s.id === week[d])?.name
+              : undefined;
           return (
             <button
               key={d}
               type="button"
               role="tab"
               aria-selected={d === day}
-              className={`chip${d === day ? " chip--active" : ""}${week[d] ? "" : " chip--rest"}`}
+              aria-label={`${WEEKDAY_NAMES[d]} ${chipDate.getDate()}${logged ? ", workout logged" : ""}`}
+              className={`chip${d === day ? " chip--active" : ""}${sessionName ? "" : " chip--rest"}`}
               onClick={() => setDay(d)}
             >
-              <span className="chip__day">{WEEKDAY_NAMES[d].slice(0, 3)}</span>
-              <span className="chip__label">{shortName(plan.sessions.find((s) => s.id === week[d])?.name)}</span>
-              {logged && <span className="chip__dot" aria-label="logged" />}
+              <span className="chip__day">
+                {WEEKDAY_NAMES[d].slice(0, 3)} {chipDate.getDate()}
+              </span>
+              <span className="chip__label">{sessionName ? shortName(sessionName) : isCurrentWeek ? "Rest" : "–"}</span>
+              {logged && <span className="chip__dot" aria-hidden="true" />}
             </button>
           );
         })}
@@ -310,18 +397,22 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
       <header className="session-head">
         <p className="muted small">
           {isToday ? "Today · " : ""}
-          {date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}
+          {date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short", year: date.getFullYear() === today.getFullYear() ? undefined : "numeric" })}
         </p>
-        <h2>{session ? session.name : "Rest day"}</h2>
+        <h2>{session ? session.name : isCurrentWeek ? "Rest day" : "No workout logged"}</h2>
         {session && <p className="muted">{session.focus}</p>}
-        {wk.planned > 0 && (
-          <p className="muted small weekline">
-            This week: {wk.done} of {wk.planned} workouts · {wk.sets} sets
-          </p>
-        )}
+        <p className="muted small weekline">
+          {isCurrentWeek
+            ? wk.planned > 0
+              ? `This week: ${wk.done} of ${wk.planned} workouts · ${wk.sets} sets`
+              : `This week: ${wk.done} workouts · ${wk.sets} sets`
+            : `${weekLabel(weekOffset, weekStart(anchor))}: ${wk.done} workout${wk.done === 1 ? "" : "s"} · ${wk.sets} sets${
+                wk.volume > 0 ? ` · ${Math.round(wk.volume).toLocaleString()} kg` : ""
+              }`}
+        </p>
       </header>
 
-      {reminder && (
+      {reminder && !state.settings.newGymPrompt && (
         <aside className="prompt">
           <p>
             <strong>Save a backup of your progress.</strong> Your workouts live only on this phone. A backup file keeps
@@ -365,10 +456,20 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
 
       {!session && (
         <div className="empty">
-          <p>Nothing planned. Rest and recovery are part of the program.</p>
+          <p>
+            {isCurrentWeek
+              ? isToday || isFuture
+                ? "Nothing planned. Rest and recovery are part of the program."
+                : "Nothing logged for this day."
+              : "Nothing was logged on this day."}
+          </p>
           {!isFuture && (
             <label className="field">
-              <span className="muted small">Training today anyway? Pick a session (your weekly plan stays the same):</span>
+              <span className="muted small">
+                {isToday || isFuture
+                  ? "Training today anyway? Pick a session (your weekly plan stays the same):"
+                  : "Did a workout this day? Pick the session to add it:"}
+              </span>
               <select value="" onChange={(e) => e.target.value && startSession(e.target.value)}>
                 <option value="">Choose a session…</option>
                 {plan.sessions.map((s) => (
@@ -382,11 +483,28 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
         </div>
       )}
 
+      {state.settings.newGymPrompt && (
+        <aside className="prompt">
+          <p>
+            <strong>New gym?</strong> Your equipment list is still the old gym's. Update it so your workouts use what your
+            new gym actually has. Your history stays.
+          </p>
+          <div className="btnrow">
+            <a className="btn btn--small" href="#gym">
+              Set up my new gym
+            </a>
+            <button type="button" className="btn btn--small btn--ghost" onClick={() => setSetting({ newGymPrompt: false })}>
+              Keep as is
+            </button>
+          </div>
+        </aside>
+      )}
+
       {session && !state.settings.photoPromptSeen && !state.settings.showDemoPhotos && (
         <aside className="prompt">
           <p>
-            <strong>Show exercise photos?</strong> Start/finish demo photos load from the internet (free) and are saved
-            for offline use once you've seen them. {state.settings.ownGymPhotos ? "Your own gym photos always show." : "Example machine photos always show."}
+            <strong>Show exercise photos?</strong> Start and finish stock photos load from the internet (free) and are
+            saved for offline use once you've seen them.
           </p>
           <div className="btnrow">
             <button type="button" className="btn btn--small" onClick={() => setSetting({ showDemoPhotos: true, photoPromptSeen: true })}>
@@ -418,7 +536,7 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
         </p>
       )}
 
-      {session && totalSets > 0 && (
+      {session && totalSets > 0 && !pastView && (
         <div className="progress" aria-label={`${Math.min(doneSets, totalSets)} of ${totalSets} main sets done`}>
           <div className="progress__bar" style={{ width: `${Math.min(1, doneSets / totalSets) * 100}%` }} />
           <span className="progress__label">
@@ -444,7 +562,7 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
       )}
 
       <div className="cards">
-        {resolved.map((row, index) => {
+        {rows.map((row, index) => {
           const { slot, resolution, entry, prev, suggestion } = row;
           const ex = resolution.kind === "assigned" ? resolution.exercise : null;
           return (
@@ -456,15 +574,16 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
               prev={prev}
               suggestion={suggestion}
               showDemo={state.settings.showDemoPhotos}
-              upNext={started && slot.id === upNextId}
+              upNext={!pastView && started && slot.id === upNextId}
               extra={row.extra}
               skipped={row.skipped}
               rating={ex ? (state.ratings[ex.id] ?? 0) : 0}
               note={ex ? noteOf(ex.id) : undefined}
               canMoveUp={index > 0}
-              canMoveDown={index < resolved.length - 1}
+              canMoveDown={index < rows.length - 1}
               takesPlates={!!ex && takesPlates(ex.equipmentIds)}
               hasHistory={!!prev}
+              sound={state.settings.timerSound}
               onSetChange={(i, set: SetEntry) =>
                 ex &&
                 updateEntry(slot.id, ex.id, (e) => {
@@ -490,6 +609,17 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest }: Props
           );
         })}
       </div>
+
+      {pastView && hiddenCount > 0 && !showUnlogged && (
+        <button type="button" className="linkbtn showmore" onClick={() => setShowUnlogged(true)}>
+          Show the {hiddenCount} exercise{hiddenCount === 1 ? "" : "s"} not logged this day
+        </button>
+      )}
+      {pastView && showUnlogged && (
+        <button type="button" className="linkbtn showmore" onClick={() => setShowUnlogged(false)}>
+          Show only what I logged
+        </button>
+      )}
 
       {session && (
         <button type="button" className="btn btn--ghost btn--block addbtn" onClick={() => setAdding(true)}>
