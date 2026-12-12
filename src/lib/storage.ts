@@ -16,6 +16,11 @@ export interface ExerciseLog {
   sets: SetEntry[];
   /** The user flagged tingling, shock or pain on this exercise. */
   symptom?: boolean;
+  /**
+   * Ramp-up sets done before the working sets. Kept apart from `sets` on purpose, so they never count towards
+   * volume, personal bests, history or the next weight suggestion.
+   */
+  warmupSets?: SetEntry[];
 }
 
 export interface Readiness {
@@ -43,6 +48,10 @@ export interface WorkoutLog {
   notes?: string;
   /** Exercises swapped in for this day only, keyed by slot id. */
   swaps?: Record<string, string>;
+  /** Warm-up checklist items ticked today. */
+  warmup?: string[];
+  /** The warm-up was hidden for today. */
+  warmupOff?: boolean;
   /** Slots skipped today. */
   skipped?: string[];
   /** Today's order of slot ids, when the user moved things around. */
@@ -81,6 +90,8 @@ export interface Settings {
   gymUpdates: string[];
   /** Offer to set up a different gym's equipment (shown until answered). */
   newGymPrompt: boolean;
+  /** Show the warm-up checklist and ramp-up sets on workout days. */
+  warmups: boolean;
 }
 
 export interface ExerciseNote {
@@ -146,6 +157,7 @@ export function defaultState(): AppState {
       backupSnoozedUntil: null,
       gymUpdates: [],
       newGymPrompt: false,
+      warmups: true,
     },
   };
 }
@@ -204,7 +216,13 @@ function sanitizeLog(date: string, raw: unknown): WorkoutLog | null {
       if (!isRecord(e) || typeof e.exerciseId !== "string") continue;
       const sets = sanitizeSets(e.sets);
       if (!sets) continue;
-      entries[slotId] = { exerciseId: e.exerciseId, sets, ...(e.symptom === true ? { symptom: true } : {}) };
+      const warmupSets = sanitizeSets(e.warmupSets)?.slice(0, 6);
+      entries[slotId] = {
+        exerciseId: e.exerciseId,
+        sets,
+        ...(e.symptom === true ? { symptom: true } : {}),
+        ...(warmupSets?.length ? { warmupSets } : {}),
+      };
     }
   }
   const log: WorkoutLog = { date, planId: raw.planId, sessionId: raw.sessionId, entries };
@@ -216,6 +234,9 @@ function sanitizeLog(date: string, raw: unknown): WorkoutLog | null {
   if (typeof raw.notes === "string") log.notes = raw.notes;
   const swaps = stringMap(raw.swaps);
   if (Object.keys(swaps).length) log.swaps = swaps;
+  const warmup = stringList(raw.warmup);
+  if (warmup.length) log.warmup = warmup;
+  if (raw.warmupOff === true) log.warmupOff = true;
   const skipped = stringList(raw.skipped);
   if (skipped.length) log.skipped = skipped;
   const order = stringList(raw.order);
@@ -347,6 +368,7 @@ export function sanitize(raw: unknown): AppState {
     backupSnoozedUntil: typeof s.backupSnoozedUntil === "string" && DATE_RE.test(s.backupSnoozedUntil) ? s.backupSnoozedUntil : null,
     gymUpdates: stringList(s.gymUpdates),
     newGymPrompt: bool(s.newGymPrompt, false),
+    warmups: bool(s.warmups, true),
   };
   // Equipment added to the app after this profile was saved: someone with their own gym has to confirm it,
   // so it starts as "not sure" rather than inheriting this gym's defaults.

@@ -103,6 +103,12 @@ export const EQUIPMENT: Equipment[] = [
   { id: "ab-wheel", name: "Ab wheel", defaultAvailability: "available", notes: "Seen in photo 6." },
 
   // Not confirmed
+  {
+    id: "cardio",
+    name: "Bike, treadmill or rower",
+    defaultAvailability: "unknown",
+    notes: "Used for the warm-up. Without one, the warm-up uses brisk walking or jumping jacks.",
+  },
   { id: "cable-handle", name: "Cable single handle (D-handle)", defaultAvailability: "unknown" },
   { id: "cable-straight-bar", name: "Cable straight-bar attachment", defaultAvailability: "unknown" },
 

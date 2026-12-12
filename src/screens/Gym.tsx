@@ -127,6 +127,18 @@ export function Gym({ state, setState }: Props) {
         </li>
         <li>
           <label className="toggle">
+            <input type="checkbox" checked={state.settings.warmups} onChange={(e) => setSetting("warmups", e.target.checked)} />
+            <span>
+              <strong>Warm-ups</strong>
+              <span className="muted small block">
+                A short checklist before each workout, plus lighter ramp-up sets before your heavy lifts. They never count
+                towards your progress.
+              </span>
+            </span>
+          </label>
+        </li>
+        <li>
+          <label className="toggle">
             <input type="checkbox" checked={state.settings.timerSound} onChange={(e) => setSetting("timerSound", e.target.checked)} />
             <span>
               <strong>Rest timer sound</strong>

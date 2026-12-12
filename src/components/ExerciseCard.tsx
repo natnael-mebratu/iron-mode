@@ -7,6 +7,7 @@ import type { Availability, Slot } from "../lib/types";
 import { AskEquipment } from "./AskEquipment";
 import { ExerciseBadges, ExerciseDetails } from "./ExerciseDetails";
 import { ExerciseThumb } from "./ExerciseImage";
+import type { RampUp } from "../lib/warmup";
 import { CounterSheet } from "./CounterSheet";
 import { RatingStars } from "./RatingStars";
 
@@ -31,6 +32,9 @@ interface Props {
   hasHistory: boolean;
   /** Play sounds (rest timer setting). */
   sound: boolean;
+  /** Lighter sets to do before the working sets, if this is the first heavy lift of a muscle. */
+  ramp?: RampUp;
+  onWarmupSet: (index: number, set: SetEntry) => void;
   onSetChange: (index: number, set: SetEntry) => void;
   /** Called after a set is ticked done, to start the rest timer. */
   onSetDone: () => void;
@@ -60,7 +64,7 @@ const parse = (v: string): number | null => {
 export function ExerciseCard(props: Props) {
   const {
     slot, resolution, entry, prev, suggestion, showDemo, upNext, extra, skipped, rating, note, canMoveUp, canMoveDown,
-    takesPlates, hasHistory, sound, onSetChange, onSetDone, onSymptom, onSwap, onRate, onDislike, onHistory, onNotes, onPlates,
+    takesPlates, hasHistory, sound, ramp, onWarmupSet, onSetChange, onSetDone, onSymptom, onSwap, onRate, onDislike, onHistory, onNotes, onPlates,
     onSkip, onMove, onRemove, onAnswerEquipment,
   } = props;
   const [open, setOpen] = useState(false);
@@ -221,6 +225,36 @@ export function ExerciseCard(props: Props) {
         </span>
         <span aria-hidden="true">›</span>
       </button>
+
+      {ramp && (
+        <div className="ramp">
+          <p className="ramp__title">
+            <strong>Warm-up sets</strong> <span className="muted small">(before your working sets)</span>
+          </p>
+          {ramp.note && <p className="muted small">{ramp.note}</p>}
+          <div className="ramp__sets">
+            {ramp.sets.map((r, i) => {
+              const done = entry?.warmupSets?.[i]?.done ?? false;
+              const label = r.weight != null ? `${r.weight} kg × ${r.reps}` : `Light set × ${r.reps}`;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  className={`rampbtn${done ? " rampbtn--on" : ""}`}
+                  aria-pressed={done}
+                  aria-label={`${done ? "Undo" : "Done"}: warm-up set ${i + 1}, ${label}`}
+                  onClick={() => onWarmupSet(i, { weight: r.weight, reps: r.reps, done: !done })}
+                >
+                  <span className="rampbtn__n" aria-hidden="true">
+                    {done ? "✓" : i + 1}
+                  </span>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="setgrid" role="table" aria-label={`Sets for ${exercise.name}`}>
         <div className="setgrid__head" role="row">

@@ -55,6 +55,7 @@ export const PRESETS: GymPreset[] = [
           "pull-up-bar",
           "preacher-curl",
           "back-extension",
+          "cardio",
         ],
         "unknown",
       ),

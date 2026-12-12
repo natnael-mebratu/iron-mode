@@ -14,6 +14,8 @@ import { daySlots, moveInOrder } from "../lib/day";
 import { defaultBase, takesPlates } from "../lib/plates";
 import { bestSet, exerciseHistory, formatSet, personalBest, previousPerformance, sessionVolume, suggest } from "../lib/progression";
 import { backupDue, weekSummary } from "../lib/summary";
+import { WarmupCard } from "../components/WarmupCard";
+import { planRampUps, warmupFor } from "../lib/warmup";
 import { resolveSlot } from "../lib/resolve";
 import type { AppState, ExerciseLog, Readiness, SetEntry, WorkoutLog } from "../lib/storage";
 import type { Availability, Weekday } from "../lib/types";
@@ -138,6 +140,35 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest, focusDa
   const pastView = !isToday && !isFuture && logHasSets(log);
   const rows = pastView && !showUnlogged ? resolved.filter((r) => isLogged(log?.entries[r.slot.id])) : resolved;
   const hiddenCount = resolved.length - rows.length;
+
+  // ── Warm-ups ────────────────────────────────────────────────────────
+  const warmupsOn = state.settings.warmups && !!session && !pastView && !isFuture;
+  const checklistOn = warmupsOn && !log?.warmupOff;
+  const routine = session ? warmupFor(session, state.equipment) : null;
+  const rampUps = warmupsOn
+    ? planRampUps(
+        resolved.map((r) => ({
+          slot: r.slot,
+          exercise: r.resolution.kind === "assigned" ? r.resolution.exercise : null,
+          skipped: r.skipped,
+          workingWeight: r.prev ? (r.suggestion?.weight ?? Math.max(0, ...r.prev.log.sets.filter((x) => x.done).map((x) => x.weight ?? 0))) || null : null,
+        })),
+      )
+    : new Map();
+  const toggleWarmupItem = (id: string) =>
+    updateLog((l) => {
+      const on = l.warmup?.includes(id);
+      return { ...l, warmup: on ? l.warmup!.filter((x) => x !== id) : [...(l.warmup ?? []), id] };
+    });
+  const setWarmupSet = (row: Row, index: number, set: SetEntry) => {
+    if (row.resolution.kind !== "assigned") return;
+    updateEntry(row.slot.id, row.resolution.exercise.id, (e) => {
+      const warmupSets = [...(e.warmupSets ?? [])];
+      while (warmupSets.length < index) warmupSets.push({ weight: null, reps: null, done: false });
+      warmupSets[index] = set;
+      return { ...e, warmupSets };
+    });
+  };
   useEffect(() => setShowUnlogged(false), [dateKey]);
   const assignedId = (r: Row) => (r.resolution.kind === "assigned" ? r.resolution.exercise.id : null);
 
@@ -536,6 +567,17 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest, focusDa
         </p>
       )}
 
+      {checklistOn && routine && (
+        <WarmupCard
+          routine={routine}
+          doneIds={log?.warmup ?? []}
+          startOpen={!started && (log?.warmup?.length ?? 0) < routine.items.length}
+          onToggle={toggleWarmupItem}
+          onTimer={onStartRest}
+          onHide={() => updateLog((l) => ({ ...l, warmupOff: true }))}
+        />
+      )}
+
       {session && totalSets > 0 && !pastView && (
         <div className="progress" aria-label={`${Math.min(doneSets, totalSets)} of ${totalSets} main sets done`}>
           <div className="progress__bar" style={{ width: `${Math.min(1, doneSets / totalSets) * 100}%` }} />
@@ -584,6 +626,8 @@ export function Today({ state, setState, onAnswerEquipment, onStartRest, focusDa
               takesPlates={!!ex && takesPlates(ex.equipmentIds)}
               hasHistory={!!prev}
               sound={state.settings.timerSound}
+              ramp={rampUps.get(slot.id)}
+              onWarmupSet={(i, set) => setWarmupSet(row, i, set)}
               onSetChange={(i, set: SetEntry) =>
                 ex &&
                 updateEntry(slot.id, ex.id, (e) => {

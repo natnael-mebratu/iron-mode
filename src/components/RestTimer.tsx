@@ -49,6 +49,7 @@ export function RestTimer({ timer, sound, onChange }: Props) {
 
   useEffect(() => {
     if (!timer) return;
+    setNow(Date.now()); // start from the real time, not the last tick of a timer that ended long ago
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
   }, [timer]);

@@ -2200,3 +2200,158 @@ body.noscroll {
   display: block;
   margin: 8px auto 0;
 }
+
+/* ── Warm-ups ───────────────────────────────────────────────────────── */
+.warmup {
+  background: var(--surface);
+  border: 1px solid #c9822a;
+  border-radius: var(--radius);
+  padding: 4px 14px 12px;
+  margin-bottom: 16px;
+}
+
+.warmup--done {
+  border-color: var(--good);
+}
+
+.warmup__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.warmup__icon {
+  font-size: 1.5rem;
+  width: 32px;
+  text-align: center;
+}
+
+.warmup--done .warmup__icon {
+  color: var(--good);
+  font-weight: 900;
+}
+
+.warmup__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.warmup__list {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.wuitem {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.wuitem__check {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 1.2rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.wuitem--on .wuitem__check {
+  background: var(--good);
+  border-color: var(--good);
+  color: #062016;
+}
+
+.wuitem--on .wuitem__body {
+  opacity: 0.6;
+}
+
+.wuitem__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.wuitem__timer {
+  padding: 0;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.ramp {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #261f12;
+  border-left: 3px solid #c9822a;
+}
+
+.ramp p {
+  margin: 0 0 6px;
+}
+
+.ramp__sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rampbtn {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid #c9822a;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rampbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rampbtn__n {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #c9822a;
+  color: #1a1204;
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+
+.rampbtn--on .rampbtn__n {
+  background: #062016;
+  color: var(--good);
+}
+
+.rampbtn--on {
+  background: var(--good);
+  border-color: var(--good);
+  color: #062016;
+}

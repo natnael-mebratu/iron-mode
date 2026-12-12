@@ -24,6 +24,14 @@ subscription.
 - Rest day but want to train? Pick any session for today; your weekly plan
   doesn't change and the log keeps that session.
 
+**Warm-ups**
+- A short **warm-up checklist** at the top of each workout: easy cardio, then moves for the day (upper body or legs),
+  with gentle wrist and elbow moves on arm days. Tick items off; it folds away when done, or skip it for the day.
+- **Ramp-up sets** before the first heavy lift of each big muscle (chest, back, shoulders, quads, hamstrings/glutes):
+  about half your working weight for 8 reps, then about 70% for 4. First time on an exercise, it says to start light.
+- Warm-up sets are kept apart from your working sets: they never count towards volume, personal bests, history or the
+  next-weight suggestion. Turn warm-ups off any time in My gym → Settings.
+
 **Look back week by week**
 - On the Workout tab, **‹ ›** moves between weeks, every day shows its **date**, and **Jump to a week** lists every
   week you trained. A past day shows what you actually logged (and a link to see the rest of that session).
